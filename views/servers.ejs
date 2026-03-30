@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GNOMECS - Список серверов</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css"> </head>
+<body>
+    <div class="container">
+        <header>
+            <a href="/" class="logo-area">
+                <img src="/img/gnome.svg" class="logo-svg" alt="Gnome">
+                <div class="logo-text">GNOMECS</div>
+            </a>
+            <nav>
+                <a href="/servers">Сервера</a>
+                <a href="#">Таблица лидеров</a>
+            </nav>
+            <% if (user) { %>
+                <div class="user-profile" style="display: flex; align-items: center; gap: 15px;">
+                    <span style="font-weight: 700; color: #fff;"><%= user.displayName %></span>
+                    <img src="<%= user.photos[2].value %>" alt="Avatar" style="width: 45px; height: 45px; border-radius: 50%; border: 2px solid #8e44ad; box-shadow: 0 0 10px rgba(142,68,173,0.5);">
+                    <a href="/logout" style="color: rgba(255,255,255,0.4); text-decoration: none; font-size: 13px; transition: color 0.3s ease;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">Выйти</a>
+                </div>
+            <% } else { %>
+                <a href="/auth/steam" class="steam-login" style="text-decoration: none; display: inline-block;">Steam login</a>
+            <% } %>
+        </header>
+
+        <main>
+            <h1 class="page-title">Список всех серверов:</h1>
+            
+            <div class="server-list" id="servers-container">
+                <% myServers.forEach(function(srv, index) { %>
+                    <div class="server-row" id="server-<%= index %>" style="order: 0;">
+                        <div class="server-info name"><%= srv.name %></div>
+                        
+                        <div class="server-info score status-cell" style="color: rgba(255,255,255,0.5);">Загрузка...</div>
+                        
+                        <div class="server-info players players-cell" style="color: rgba(255,255,255,0.3);">-/- игроков</div>
+                        <a href="#" class="join-btn connect-btn" style="opacity: 0.5; pointer-events: none;">Join <span>&#9654;</span></a>
+                    </div>
+                <% }); %>
+            </div>
+
+            
+        </main>
+    </div>
+<script>
+                const totalServers = parseInt('<%= myServers.length %>', 10);
+                for (let i = 0; i < totalServers; i++) {
+                    fetch(`/api/server/${i}`)
+                        .then(res => res.json())
+                        .then(srv => {
+                            const row = document.getElementById(`server-${i}`);
+                            const statusCell = row.querySelector('.status-cell');
+                            const playersCell = row.querySelector('.players-cell');
+                            const btn = row.querySelector('.connect-btn');
+
+                            if (srv.isOnline) {
+                                statusCell.innerHTML = srv.map;
+                                statusCell.style.color = '#fff';
+                                playersCell.innerHTML = `${srv.players}/${srv.maxplayers} игроков`;
+                                playersCell.style.color = 'rgba(255, 255, 255, 0.7)';
+                                btn.href = srv.connectUrl;
+                                btn.style.opacity = '1';
+                                btn.style.pointerEvents = 'auto';
+                                
+                                row.style.order = -1; 
+                            } else {
+                                statusCell.innerHTML = '<span style="color: #e74c3c;">Выключен</span>';
+                                playersCell.innerHTML = '0/0 игроков';
+                                
+                                row.style.order = 1; 
+                            }
+                        });
+                }
+</script>
+</body>
+</html>

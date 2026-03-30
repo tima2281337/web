@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GNOMECS - Главная</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <a href="/" class="logo-area">
+                <img src="/img/gnome.svg" class="logo-svg" alt="Gnome">
+                <div class="logo-text">GNOMECS</div>
+            </a>
+            <nav>
+                <a href="/servers">Сервера</a>
+                <a href="#">Таблица лидеров</a>
+            </nav>
+            <% if (user) { %>
+                <div class="user-profile">
+                    <span>
+                        <%= user.displayName %>
+                    </span>
+                    <img src="<%= user.photos[2].value %>" alt="Avatar">
+                    <a href="/logout" style="color: rgba(255,255,255,0.4); text-decoration: none; font-size: 13px; transition: color 0.3s ease;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">Выйти</a>
+                </div>
+                <% } else { %>
+                    <a href="/auth/steam" class="steam-login">Steam login</a>
+                    <% } %>
+        </header>
+
+        <main class="layout-wrapper">
+            <div class="content-left">
+                <div class="hero-banner">
+                    <img src="/img/banner2.png" alt="Welcome">
+                </div>
+
+                <div class="bottom-row">
+                    <section class="card" onclick="window.location.href='/servers'">
+                        <h2>Свободные сервера</h2>
+                        <div class="server-list" id="home-servers-container">
+                            <div class="loader-container" id="home-loader">
+                                <div class="loader"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <h2>Топ 5 лидеров</h2>
+                        <div class="placeholder-line w-100"></div>
+                        <div class="placeholder-line w-70"></div>
+                        <div class="placeholder-line w-90"></div>
+                    </section>
+                </div>
+            </div>
+
+            <aside class="content-right">
+                <section class="card chat-card">
+                    <h2>Чат гномов</h2>
+                    <div id="chat-messages" class="chat-messages"></div>
+                    <% if (user) { %>
+                        <div class="chat-input-wrapper">
+                            <input type="text" id="chat-input" placeholder="Напиши..." maxlength="100">
+                            <button id="send-btn">➤</button>
+                        </div>
+                        <% } else { %>
+                            <div class="chat-lock">Войдите, чтобы писать</div>
+                            <% } %>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        // --- Логика серверов ---
+        const totalHomeServers = <%= myServers.length %>;
+        let onlineCount = 0;
+        const homeContainer = document.getElementById('home-servers-container');
+        for (let i = 0; i < totalHomeServers; i++) {
+            fetch(`/api/server/${i}`).then(res => res.json()).then(srv => {
+                if (srv.isOnline && onlineCount < 4) {
+                    if (onlineCount === 0) document.getElementById('home-loader').remove();
+                    homeContainer.insertAdjacentHTML('beforeend', `
+                        <div class="server-row">
+                            <div class="server-info name">${srv.name}</div>
+                            <div class="server-info score">${srv.map}</div>
+                            <div class="server-info players">${srv.players}/${srv.maxplayers}</div>
+                            <a href="${srv.connectUrl}" class="join-btn">Join</a>
+                        </div>
+                    `);
+                    onlineCount++;
+                }
+            });
+        }
+
+        // --- Логика чата ---
+        const socket = io();
+        const chatBox = document.getElementById('chat-messages');
+        let me = null;
+        <% if (user) { %>
+            me = { steamid: "<%= user.id %>", nickname: "<%= user.displayName %>", avatar: "<%= user.photos[2].value %>" };
+        <% } %>
+
+            function renderMsg(msg) {
+                const d = document.createElement('div');
+                d.className = 'chat-msg-row';
+                d.innerHTML = `
+                <img src="${msg.avatar}" class="chat-img">
+                <div class="chat-content">
+                    <span class="chat-name">${msg.nickname}</span>
+                    <span class="chat-text">${msg.message || msg.text}</span>
+                </div>`;
+                chatBox.appendChild(d);
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+
+        socket.on('chat history', h => { chatBox.innerHTML = ''; h.forEach(renderMsg); });
+        socket.on('chat message', renderMsg);
+
+        const btn = document.getElementById('send-btn');
+        if (btn) {
+            const input = document.getElementById('chat-input');
+            btn.onclick = () => {
+                if (input.value.trim() && me) {
+                    socket.emit('chat message', { ...me, text: input.value });
+                    input.value = '';
+                }
+            };
+            input.onkeypress = e => { if (e.key === 'Enter') btn.click(); };
+        }
+    </script>
+</body>
+
+</html>

@@ -88,8 +88,8 @@ app.use(passport.initialize());
 app.use(passport.session());
 
 passport.use(new SteamStrategy({
-    returnURL: 'https://gnomecs.ru/auth/steam/return',
-    realm: 'https://gnomecs.ru/',
+    returnURL: 'http://gnomecs.cs.ru/auth/steam/return',
+    realm: 'http://gnomecs.cs.ru/',
     apiKey: '9AECD114555CA47760D4925DCEA40AF4'
 },
     async function (identifier, profile, done) {
